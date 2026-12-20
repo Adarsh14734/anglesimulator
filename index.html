@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Compass & Straightedge — Precision Angle Construction Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #0d0f12;
+      --bg-surface: #15181e;
+      --bg-elevated: #1c2028;
+      --border-subtle: rgba(200, 208, 220, 0.11);
+      --border-strong: rgba(200, 208, 220, 0.22);
+      --text-primary: #eef2f6;
+      --text-secondary: #98a2b3;
+      --text-muted: #667085;
+      --accent-gold: #e5b567;
+      --accent-blue: #6ea8d8;
+      --accent-green: #52c496;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle brushed metal panel styling */
+    .panel-surface {
+      background: linear-gradient(180deg, #171b22 0%, #13161c 100%);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .btn-titanium {
+      background: linear-gradient(180deg, #232833 0%, #1a1e26 100%);
+      border: 1px solid var(--border-subtle);
+      color: #d7dde8;
+      transition: all 0.15s ease;
+    }
+    .btn-titanium:hover:not(:disabled) {
+      background: linear-gradient(180deg, #2b313f 0%, #20252f 100%);
+      border-color: var(--border-strong);
+      color: #ffffff;
+    }
+    .btn-titanium:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    .btn-titanium:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #e8be75 0%, #cfa050 100%);
+      border: 1px solid rgba(255, 232, 185, 0.4);
+      color: #111318;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+    .btn-gold:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .angle-pill {
+      background: #171b22;
+      border: 1px solid var(--border-subtle);
+      color: #9ba5b5;
+      transition: all 0.15s ease;
+    }
+    .angle-pill:hover {
+      border-color: var(--border-strong);
+      color: #eef2f6;
+    }
+    .angle-pill.active {
+      background: rgba(229, 181, 103, 0.14);
+      border-color: rgba(229, 181, 103, 0.65);
+      color: #f3ce8a;
+      box-shadow: 0 0 0 1px rgba(229, 181, 103, 0.2);
+    }
+
+    .tool-btn.active {
+      background: rgba(110, 168, 216, 0.16);
+      border-color: rgba(110, 168, 216, 0.65);
+      color: #9fd0f5;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(200, 208, 220, 0.16);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(200, 208, 220, 0.28);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION & MODE BAR -->
+  <header class="w-full border-b border-white/10 bg-[#101318]/95 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-[#1b2029] border border-white/15 flex items-center justify-center shadow-inner">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e5b567" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="2"/>
+            <path d="M10.8 6.7 5 20"/>
+            <path d="M13.2 6.7 19 20"/>
+            <path d="M6.5 15.5a9 9 0 0 0 11 0" stroke="#6ea8d8"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 leading-tight">
+            Compass &amp; Straightedge
+          </h1>
+          <p class="text-[11px] text-slate-400 leading-tight hidden sm:block">
+            Precision Angle Construction Simulator
+          </p>
+        </div>
+      </div>
+
+      <!-- Segmented Mode Toggle -->
+      <div class="flex items-center p-1 rounded-xl bg-[#0b0d10] border border-white/10">
+        <button id="modeGuidedBtn" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-[#212631] text-white shadow-sm border border-white/10">
+          Guided Step-by-Step
+        </button>
+        <button id="modePracticeBtn" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+          Do It Yourself (Practice)
+        </button>
+      </div>
+
+      <!-- Global Quick Toggles: Orientation & Protractor -->
+      <div class="flex items-center gap-2">
+        <button id="orientationBtn" title="Switch angle opening direction" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+          <svg id="orientIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 18h16"/><path d="M4 18 16 6"/><path d="M11 18a7 7 0 0 0-2.05-4.95"/>
+          </svg>
+          <span id="orientLabel">Open Right (CCW)</span>
+        </button>
+
+        <button id="protractorBtn" title="Toggle translucent protractor overlay" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18a9 9 0 0 1 18 0Z"/><path d="M12 18v-3"/><path d="M7.5 18v-2"/><path d="M16.5 18v-2"/>
+          </svg>
+          <span>Protractor</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ANGLE PICKER BAR -->
+    <div class="border-t border-white/5 bg-[#0e1116]">
+      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto">
+        <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold shrink-0 mr-1">Target:</span>
+        <div id="anglePickerContainer" class="flex items-center gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+
+    <!-- LEFT / MAIN: INTERACTIVE DRAFTING CANVAS -->
+    <section class="lg:col-span-8 flex flex-col gap-3">
+      <div class="panel-surface rounded-2xl overflow-hidden flex flex-col relative shadow-2xl">
+
+        <!-- Canvas Top HUD Bar -->
+        <div class="px-3.5 py-2 border-b border-white/10 bg-[#12151b] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2.5">
+            <span id="hudBadge" class="px-2 py-0.5 rounded-md bg-[#e5b567]/15 text-[#e5b567] border border-[#e5b567]/30 font-mono-num font-semibold">
+              75°
+            </span>
+            <span id="hudRecipe" class="text-slate-300 font-medium truncate max-w-[260px] sm:max-w-md">
+              Bisect 60° &amp; 90° → (60° + 90°) / 2 = 75°
+            </span>
+          </div>
+          <div class="flex items-center gap-3 font-mono-num text-[11px] text-slate-400">
+            <span id="hudReadout">Ready</span>
+          </div>
+        </div>
+
+        <!-- Canvas Container -->
+        <div id="canvasWrapper" class="relative w-full h-[380px] sm:h-[480px] lg:h-[540px] bg-[#0d0f12] cursor-crosshair">
+          <canvas id="draftingCanvas"></canvas>
+
+          <!-- Practice Mode Floating Verification Banner (hidden by default) -->
+          <div id="verifyBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-[#10261e]/95 border border-[#52c496]/50 text-[#86efac] shadow-xl backdrop-blur-md flex items-center gap-2.5 text-xs sm:text-sm font-medium z-10">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span id="verifyText">Construction Verified! 75.0° — Accurate!</span>
+          </div>
+
+          <!-- Practice Mode Floating Hint Toast -->
+          <div id="hintToast" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[92%] px-3.5 py-2 rounded-xl bg-[#1a1f29]/95 border border-[#e5b567]/45 text-slate-200 shadow-xl backdrop-blur-md text-xs flex items-center gap-2 z-10">
+            <span class="w-2 h-2 rounded-full bg-[#e5b567] animate-pulse shrink-0"></span>
+            <span id="hintText">Place compass needle on O and draw the main semicircle.</span>
+          </div>
+        </div>
+
+        <!-- BOTTOM CONTROLS BAR (Switches between Guided Playback & Practice Tools) -->
+        <!-- 1. GUIDED CONTROLS -->
+        <div id="guidedControlsBar" class="px-3.5 py-2.5 border-t border-white/10 bg-[#12151b] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btnReset" title="Reset to Step 1" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs">Reset</button>
+            <button id="btnPrev" class="btn-titanium px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1">
+              <span>← Prev</span>
+            </button>
+            <button id="btnPlayPause" class="btn-gold px-3.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 min-w-[92px] justify-center">
+              <span id="playPauseIcon">▶</span>
+              <span id="playPauseLabel">Play</span>
+            </button>
+            <button id="btnNext" class="btn-titanium px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1">
+              <span>Next →</span>
+            </button>
+            <button id="btnReplay" title="Replay current step animation" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs">
+              ↺ Replay
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-400">Speed:</span>
+            <div class="flex items-center bg-[#0b0d10] p-0.5 rounded-lg border border-white/10 text-[11px] font-mono-num">
+              <button data-speed="0.75" class="speed-btn px-2 py-1 rounded text-slate-400 hover:text-white">0.75x</button>
+              <button data-speed="1" class="speed-btn px-2 py-1 rounded bg-[#232833] text-white">1x</button>
+              <button data-speed="1.5" class="speed-btn px-2 py-1 rounded text-slate-400 hover:text-white">1.5x</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. PRACTICE (DIY) CONTROLS -->
+        <div id="practiceControlsBar" class="hidden px-3.5 py-2.5 border-t border-white/10 bg-[#12151b] flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="toolCompassBtn" class="btn-titanium tool-btn active px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+              <span>🧭 Compass</span>
+            </button>
+            <button id="toolRaySolidBtn" class="btn-titanium tool-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+              <span>📏 Final Ray</span>
+            </button>
+            <button id="toolRayDashedBtn" class="btn-titanium tool-btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+              <span>┄ Helper Ray</span>
+            </button>
+
+            <div class="h-5 w-px bg-white/10 mx-1 hidden sm:block"></div>
+
+            <button id="lockRadiusBtn" title="Keep exact compass radius (Shortcut: L)" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs font-medium">
+              🔓 Lock Radius (L)
+            </button>
+            <button id="matchMainRBtn" title="Set compass radius to main semicircle radius R" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs font-medium">
+              ◎ Match R
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnHint" class="btn-gold px-3 py-1.5 rounded-lg text-xs">💡 Hint</button>
+            <button id="btnUndo" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs">Undo</button>
+            <button id="btnClear" class="btn-titanium px-2.5 py-1.5 rounded-lg text-xs text-rose-300 hover:text-rose-200">Clear</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR: EXPLANATION & TIMELINE / PRACTICE GUIDE -->
+    <aside class="lg:col-span-4 flex flex-col gap-3">
+
+      <!-- GUIDED SIDEBAR -->
+      <div id="guidedSidebar" class="panel-surface rounded-2xl p-4 flex flex-col gap-3.5 h-full max-h-[650px]">
+        <!-- Active Step Card -->
+        <div class="rounded-xl bg-[#101318] border border-[#e5b567]/30 p-3.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span id="stepCounterBadge" class="text-[11px] font-mono-num uppercase tracking-wider text-[#e5b567] font-semibold">
+              Step 1 of 8
+            </span>
+            <span id="stepToolTag" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
+              Straightedge
+            </span>
+          </div>
+          <h2 id="stepTitle" class="text-sm sm:text-base font-semibold text-white mb-1.5">
+            Draw Base Ray OA
+          </h2>
+          <p id="stepInstruction" class="text-xs sm:text-[13px] text-slate-300 leading-relaxed mb-3">
+            Use a straightedge to draw a clean horizontal base ray starting at vertex O.
+          </p>
+          <div class="rounded-lg bg-[#161b24] border border-[#6ea8d8]/25 p-2.5">
+            <div class="text-[10px] uppercase tracking-wider font-semibold text-[#6ea8d8] mb-0.5">
+              Why It Works
+            </div>
+            <p id="stepWhy" class="text-xs text-slate-300/90 leading-relaxed">
+              Every angle needs an initial 0° reference ray.
+            </p>
+          </div>
+        </div>
+
+        <!-- Clickable Vertical Step Timeline -->
+        <div class="flex-1 overflow-y-auto pr-1">
+          <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-2 px-1">
+            Construction Timeline
+          </div>
+          <div id="stepTimeline" class="flex flex-col gap-1.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- PRACTICE SIDEBAR -->
+      <div id="practiceSidebar" class="hidden panel-surface rounded-2xl p-4 flex flex-col gap-3.5 h-full max-h-[650px]">
+        <div class="rounded-xl bg-[#101318] border border-[#6ea8d8]/30 p-3.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-mono-num uppercase tracking-wider text-[#6ea8d8] font-semibold">
+              Hands-On Practice
+            </span>
+            <span id="practiceTargetBadge" class="text-xs font-mono-num font-semibold text-[#e5b567]">
+              Target: 75°
+            </span>
+          </div>
+          <h2 class="text-sm font-semibold text-white mb-1.5">Construct It Yourself</h2>
+          <p id="practiceStatusMsg" class="text-xs text-slate-300 leading-relaxed">
+            <strong>Compass Step 1:</strong> Click vertex <strong>O</strong> (or any snapped intersection node) to anchor the metal needle.
+          </p>
+        </div>
+
+        <!-- Quick How-To Card -->
+        <div class="rounded-xl bg-[#12161d] border border-white/10 p-3.5 text-xs text-slate-300 space-y-2">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">How to Use the Tools</div>
+          <div class="flex items-start gap-2">
+            <span class="text-[#e5b567] font-mono-num font-bold">1.</span>
+            <span><strong>Compass:</strong> Click a glowing snap point to set the needle. Move to set radius (or press <kbd class="px-1 py-0.5 rounded bg-white/10 text-[10px]">L</kbd> to lock radius), then <strong>click &amp; drag</strong> to sweep an arc.</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-[#e5b567] font-mono-num font-bold">2.</span>
+            <span><strong>Auto-Intersections:</strong> Every exact arc-arc and arc-ray crossing automatically becomes a snappable node!</span>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-[#e5b567] font-mono-num font-bold">3.</span>
+            <span><strong>Rays:</strong> Select <em>Helper Ray</em> (dashed) for stepping-stone angles like 90°, and <em>Final Ray</em> (solid) to finish and verify your target angle.</span>
+          </div>
+        </div>
+
+        <!-- Measured Rays Log -->
+        <div class="flex-1 overflow-y-auto">
+          <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-2 px-1">
+            Your Constructed Rays
+          </div>
+          <div id="practiceRaysLog" class="flex flex-col gap-1.5 text-xs text-slate-400">
+            <div class="p-2.5 rounded-lg bg-[#101318] border border-white/5 text-slate-500 italic">
+              No rays drawn yet. Draw arcs and connect O to an intersection to measure!
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CONSTANTS & STATE
+      // =========================================================================
+      const ANGLES = [
+        { deg: 15, bonus: true },
+        { deg: 30, bonus: false },
+        { deg: 45, bonus: false },
+        { deg: 60, bonus: false },
+        { deg: 75, bonus: false },
+        { deg: 90, bonus: false },
+        { deg: 105, bonus: false },
+        { deg: 120, bonus: false },
+        { deg: 135, bonus: false },
+        { deg: 150, bonus: false },
+        { deg: 165, bonus: true }
+      ];
+
+      const state = {
+        mode: 'guided',          // 'guided' | 'practice'
+        targetAngle: 75,         // degrees (or 'free' in practice)
+        orientation: 'right',    // 'right' (CCW) | 'left' (CW)
+        showProtractor: false,
+
+        // Guided playback state
+        steps: [],
+        recipeText: '',
+        currentStepIdx: 0,
+        stepProgress: 0,         // 0..1 animation progress of currentStepIdx
+        isPlaying: false,
+        speed: 1,
+        lastFrameTime: 0,
+
+        // Practice (DIY) state
+        practiceTool: 'compass', // 'compass' | 'ray-solid' | 'ray-dashed'
+        practiceArcs: [],        // { cx, cy, r, startRad, endRad, ccw }
+        practiceRays: [],        // { x1, y1, x2, y2, solid, angleDeg }
+        practiceNodes: [],       // { x, y, label, kind }
+        practiceHistory: [],     // undo stack of { type: 'arc'|'ray' }
+        compassAnchor: null,     // { x, y, label }
+        compassLockedR: null,    // logical radius if locked
+        lastDrawnR: 1.0,         // remember last radius for easy locking
+        isDraggingArc: false,
+        dragStartRad: 0,
+        dragCurrentRad: 0,
+        dragRadius: 1.0,
+        dragSweepCCW: true,
+        rayStartNode: null,
+        pointerLogical: { x: 0, y: 0 },
+        hoveredNode: null,
+        hintNode: null,          // { x, y, pulseStart }
+        verifiedAngle: null
+      };
+
+      // Canvas & viewport transform (logical O=(0,0), main semicircle R=1.0)
+      const canvas = document.getElementById('draftingCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasWrapper = document.getElementById('canvasWrapper');
+      let view = { w: 800, h: 500, cx: 400, cy: 360, scale: 170 };
+
+      // =========================================================================
+      // 2. MATHEMATICAL GEOMETRY HELPERS (Standard Math Coords: +x Right, +y Up)
+      // =========================================================================
+      const DEG = Math.PI / 180;
+      const RAD = 180 / Math.PI;
+
+      function degToMathRad(deg, orient = state.orientation) {
+        return orient === 'right' ? deg * DEG : (180 - deg) * DEG;
+      }
+
+      function mathRadToTargetDeg(rad, orient = state.orientation) {
+        let d = (rad * RAD) % 360;
+        if (d < 0) d += 360;
+        if (orient === 'right') return d;
+        let leftD = (180 - d) % 360;
+        if (leftD < 0) leftD += 360;
+        return leftD;
+      }
+
+      function ptOnCircle(cx, cy, r, rad) {
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      function dist(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }
+
+      function toCanvas(lx, ly) {
+        return { x: view.cx + lx * view.scale, y: view.cy - ly * view.scale };
+      }
+
+      function toLogical(px, py) {
+        return { x: (px - view.cx) / view.scale, y: (view.cy - py) / view.scale };
+      }
+
+      // Exact intersection of two circles (c1, r1) and (c2, r2)
+      function intersectCircles(c1, r1, c2, r2) {
+        const d = dist(c1, c2);
+        if (d < 1e-6 || d > r1 + r2 + 1e-6 || d < Math.abs(r1 - r2) - 1e-6) return [];
+        const a = (r1 * r1 - r2 * r2 + d * d) / (2 * d);
+        const hSq = Math.max(0, r1 * r1 - a * a);
+        const h = Math.sqrt(hSq);
+        const xm = c1.x + (a * (c2.x - c1.x)) / d;
+        const ym = c1.y + (a * (c2.y - c1.y)) / d;
+        const rx = -(c2.y - c1.y) * (h / d);
+        const ry = (c2.x - c1.x) * (h / d);
+        if (h < 1e-5) return [{ x: xm, y: ym }];
+        return [
+          { x: xm + rx, y: ym + ry },
+          { x: xm - rx, y: ym - ry }
+        ];
+      }
+
+      // Choose the intersection farther from O (outside the main semicircle)
+      function bisectPointOutside(p1, p2, r) {
+        const pts = intersectCircles(p1, r, p2, r);
+        if (pts.length === 0) return { x: 0, y: 1.5 };
+        if (pts.length === 1) return pts[0];
+        const d0 = Math.hypot(pts[0].x, pts[0].y);
+        const d1 = Math.hypot(pts[1].x, pts[1].y);
+        return d0 >= d1 ? pts[0] : pts[1];
+      }
+
+      // Exact intersection of a ray (x1,y1)->(x2,y2) with a circle (cx,cy,r)
+      function intersectRayCircle(ray, circle) {
+        const dx = ray.x2 - ray.x1;
+        const dy = ray.y2 - ray.y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-6) return [];
+        const ux = dx / len, uy = dy / len;
+        const fx = ray.x1 - circle.cx;
+        const fy = ray.y1 - circle.cy;
+        const b = 2 * (fx * ux + fy * uy);
+        const c = fx * fx + fy * fy - circle.r * circle.r;
+        const disc = b * b - 4 * c;
+        if (disc < -1e-6) return [];
+        const sqrtD = Math.sqrt(Math.max(0, disc));
+        const t1 = (-b - sqrtD) / 2;
+        const t2 = (-b + sqrtD) / 2;
+        const out = [];
+        if (t1 >= 1e-4) out.push({ x: ray.x1 + t1 * ux, y: ray.y1 + t1 * uy });
+        if (t2 >= 1e-4 && Math.abs(t2 - t1) > 1e-4) out.push({ x: ray.x1 + t2 * ux, y: ray.y1 + t2 * uy });
+        return out;
+      }
+
+      // Check if an angle rad lies within an arc's drawn sweep
+      function isAngleOnArc(rad, arc) {
+        const norm = (a) => ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        const a = norm(rad);
+        const s = norm(arc.startRad);
+        const e = norm(arc.endRad);
+        const span = Math.abs(arc.endRad - arc.startRad);
+        if (span >= 2 * Math.PI - 0.05) return true;
+        const tol = 0.08; // ~4.5 deg tolerance at endpoints
+        if (arc.ccw) {
+          const dSE = norm(e - s);
+          const dSA = norm(a - s);
+          return dSA <= dSE + tol || dSA >= 2 * Math.PI - tol;
+        } else {
+          const dES = norm(s - e);
+          const dEA = norm(a - e);
+          return dEA <= dES + tol || dEA >= 2 * Math.PI - tol;
+        }
+      }
+
+      // =========================================================================
+      // 3. EXACT STEP GENERATOR FOR ALL 11 COMPASS ANGLES
+      // =========================================================================
+      function buildConstructionSteps(deg, orient) {
+        const R = 1.0;
+        const O = { x: 0, y: 0 };
+        const dir = orient === 'right' ? 1 : -1;
+        const rad = (d) => degToMathRad(d, orient);
+        const semiPt = (d) => ptOnCircle(0, 0, R, rad(d));
+
+        const B = semiPt(0);
+        const C = semiPt(60);
+        const D = semiPt(120);
+        const F = semiPt(180);
+
+        const steps = [];
+        let recipe = '';
+
+        // Helper: add base ray OA
+        const needs180 = (deg === 135 || deg === 150 || deg === 165);
+        steps.push({
+          type: 'ray',
+          tool: 'Straightedge',
+          title: needs180 ? 'Draw Base Ray OA & Left Extension' : 'Draw Base Ray OA',
+          instruction: needs180
+            ? `Draw base ray OA from vertex O, and extend it lightly backward as a dashed line so the semicircle can mark 180° (F).`
+            : `Use a straightedge to draw the horizontal base ray OA starting from vertex O.`,
+          why: needs180
+            ? `Angles greater than 120° need the 180° straight-line reference mark F on the opposite side of O.`
+            : `Every angle begins with a 0° reference ray anchored at vertex O.`,
+          from: O,
+          to: ptOnCircle(0, 0, 1.95, rad(0)),
+          extendBack: needs180 ? ptOnCircle(0, 0, 1.55, rad(180)) : null,
+          style: 'base',
+          points: [{ pt: O, label: 'O' }, { pt: ptOnCircle(0, 0, 1.88, rad(0)), label: 'A', offset: [0, 16] }]
+        });
+
+        // Helper: main semicircle
+        const semiEndDeg = needs180 ? 186 : (deg >= 90 ? 148 : 132);
+        steps.push({
+          type: 'arc',
+          tool: 'Compass',
+          title: 'Draw Main Semicircle from O',
+          instruction: `Place the metal needle at O with a comfortable radius R. Sweep an arc cutting ray OA at B (0°)${needs180 ? ' and the extended line at F (180°)' : ''}.`,
+          why: `Every point on this semicircle is the exact same distance R from O—essential for accurate 60° jumps and bisections.`,
+          cx: 0, cy: 0, r: R,
+          startRad: rad(-6),
+          endRad: rad(semiEndDeg),
+          ccw: orient === 'right',
+          points: needs180
+            ? [{ pt: B, label: 'B (0°)' }, { pt: F, label: 'F (180°)' }]
+            : [{ pt: B, label: 'B (0°)' }]
+        });
+
+        // Helper function to add a 60° jump arc
+        const addJump = (fromPt, fromName, targetPt, targetLabel, targetDeg, whyText) => {
+          const centerToTarget = Math.atan2(targetPt.y - fromPt.y, targetPt.x - fromPt.x);
+          steps.push({
+            type: 'arc',
+            tool: 'Compass',
+            title: `Mark ${targetDeg}° at ${targetLabel.split(' ')[0]} (Same Radius R)`,
+            instruction: `Keep the EXACT same radius R. Place the needle at ${fromName} and cut the semicircle at ${targetLabel}.`,
+            why: whyText,
+            cx: fromPt.x, cy: fromPt.y, r: R,
+            startRad: centerToTarget - 0.34,
+            endRad: centerToTarget + 0.34,
+            ccw: true,
+            points: [{ pt: targetPt, label: targetLabel }]
+          });
+        };
+
+        // Helper function to bisect two points on the semicircle
+        const addBisect = (p1, name1, p2, name2, resLabel, resDeg, isFinal, markOnSemiLabel = null) => {
+          const chord = dist(p1, p2);
+          // Choose a clean compass radius > half chord so intersection sits nicely outside semicircle
+          const br = Math.max(chord * 0.78, 0.52);
+          const E = bisectPointOutside(p1, p2, br);
+          const a1 = Math.atan2(E.y - p1.y, E.x - p1.x);
+          const a2 = Math.atan2(E.y - p2.y, E.x - p2.x);
+
+          steps.push({
+            type: 'arc',
+            tool: 'Compass',
+            title: `Bisect ${name1} & ${name2} — First Arc`,
+            instruction: `Place the needle on ${name1} (on the main semicircle) and draw an arc into the open space outside.`,
+            why: `We are finding a point equidistant from ${name1} and ${name2} to split their gap exactly in half.`,
+            cx: p1.x, cy: p1.y, r: br,
+            startRad: a1 - 0.32,
+            endRad: a1 + 0.32,
+            ccw: true,
+            points: []
+          });
+
+          steps.push({
+            type: 'arc',
+            tool: 'Compass',
+            title: `Bisect ${name1} & ${name2} — Intersecting Arc`,
+            instruction: `Keeping the exact same width, place the needle on ${name2} and cut the previous arc at ${resLabel}.`,
+            why: `Because both arcs have equal radius from two points equally far from O, SSS congruence guarantees ray O${resLabel} bisects the angle to ${resDeg}°.`,
+            cx: p2.x, cy: p2.y, r: br,
+            startRad: a2 - 0.32,
+            endRad: a2 + 0.32,
+            ccw: true,
+            points: [{ pt: E, label: resLabel }]
+          });
+
+          const rayEnd = ptOnCircle(0, 0, isFinal ? 1.85 : 1.52, rad(resDeg));
+          const semiMark = semiPt(resDeg);
+          const pts = [];
+          if (markOnSemiLabel) {
+            pts.push({ pt: semiMark, label: markOnSemiLabel, highlight: true });
+          }
+
+          steps.push({
+            type: 'ray',
+            tool: 'Straightedge',
+            title: isFinal ? `Draw Final ${resDeg}° Ray` : `Draw Light ${resDeg}° Helper Ray`,
+            instruction: isFinal
+              ? `Align the straightedge with O and ${resLabel}, then draw a crisp solid ray to complete the ${resDeg}° angle.`
+              : `Draw a light dashed ray from O through ${resLabel}, and clearly mark ${markOnSemiLabel} where it crosses the main semicircle.`,
+            why: isFinal
+              ? `Halfway between ${name1} and ${name2} gives exactly ${resDeg}°.`
+              : `CRITICAL: Always place your next compass needle on ${markOnSemiLabel} (on the semicircle)—never on the outer cross ${resLabel}!`,
+            from: O,
+            to: rayEnd,
+            style: isFinal ? 'final' : 'helper',
+            finalDeg: isFinal ? resDeg : null,
+            points: pts
+          });
+
+          return semiMark;
+        };
+
+        // ---- ANGLE-SPECIFIC RECIPES ----
+        if (deg === 60) {
+          recipe = '1st Jump from 0° = 60° (Equilateral Triangle)';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'OB = OC = BC = R forms an equilateral triangle, so ∠BOC is guaranteed to be 60°.');
+          steps.push({
+            type: 'ray', tool: 'Straightedge', title: 'Draw Final 60° Ray OC',
+            instruction: 'Place the straightedge along O and C, and draw the final solid ray.',
+            why: 'Connecting O through C locks in the 60° interior angle of the equilateral triangle.',
+            from: O, to: ptOnCircle(0, 0, 1.85, rad(60)), style: 'final', finalDeg: 60, points: []
+          });
+        }
+        else if (deg === 120) {
+          recipe = 'Two 60° Jumps → 60° + 60° = 120°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'First jump of radius R marks 60° on the semicircle.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'A second identical jump of radius R adds another 60°, reaching 120°.');
+          steps.push({
+            type: 'ray', tool: 'Straightedge', title: 'Draw Final 120° Ray OD',
+            instruction: 'Draw a solid ray from vertex O passing cleanly through D.',
+            why: 'Two consecutive equilateral-triangle steps give 60° + 60° = 120°.',
+            from: O, to: ptOnCircle(0, 0, 1.85, rad(120)), style: 'final', finalDeg: 120, points: []
+          });
+        }
+        else if (deg === 30) {
+          recipe = 'Bisect 0° & 60° → (0° + 60°) / 2 = 30°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'We first need the 60° mark C so we can split it in half.');
+          addBisect(B, 'B (0°)', C, 'C (60°)', 'P', 30, true);
+        }
+        else if (deg === 90) {
+          recipe = 'Bisect 60° & 120° → (60° + 120°) / 2 = 90°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'First jump marks 60° at C.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'Second jump marks 120° at D. Right angle 90° sits dead center between 60° and 120°.');
+          addBisect(C, 'C (60°)', D, 'D (120°)', 'E', 90, true);
+        }
+        else if (deg === 45) {
+          recipe = 'Build 90° Helper → Bisect 0° & 90° = 45°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'Step 1 toward building the 90° helper ray.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'Step 2 toward building the 90° helper ray.');
+          const Q = addBisect(C, 'C (60°)', D, 'D (120°)', 'E', 90, false, 'Q (90°)');
+          addBisect(B, 'B (0°)', Q, 'Q (90°)', 'P', 45, true);
+        }
+        else if (deg === 75) {
+          recipe = 'Build 90° Helper → Bisect 60° & 90° = 75°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'Marks 60° at C—this will be our lower anchor for 75°.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'Marks 120° at D so we can construct the 90° helper ray.');
+          const Q = addBisect(C, 'C (60°)', D, 'D (120°)', 'E', 90, false, 'Q (90°)');
+          addBisect(C, 'C (60°)', Q, 'Q (90°)', 'P', 75, true);
+        }
+        else if (deg === 105) {
+          recipe = 'Build 90° Helper → Bisect 90° & 120° = 105°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'First jump marks 60° at C.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'Second jump marks 120° at D—our upper anchor for 105°.');
+          const Q = addBisect(C, 'C (60°)', D, 'D (120°)', 'E', 90, false, 'Q (90°)');
+          addBisect(Q, 'Q (90°)', D, 'D (120°)', 'P', 105, true);
+        }
+        else if (deg === 135) {
+          recipe = 'Build 90° Helper → Bisect 90° & 180° = 135°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'First jump marks 60° at C.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'Second jump marks 120° at D.');
+          const Q = addBisect(C, 'C (60°)', D, 'D (120°)', 'E', 90, false, 'Q (90°)');
+          addBisect(Q, 'Q (90°)', F, 'F (180°)', 'P', 135, true);
+        }
+        else if (deg === 150) {
+          recipe = 'Bisect 120° & 180° → (120° + 180°) / 2 = 150°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'First jump marks 60° at C.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'Second jump marks 120° at D. 150° is halfway between 120° and 180°.');
+          addBisect(D, 'D (120°)', F, 'F (180°)', 'P', 150, true);
+        }
+        else if (deg === 15) {
+          recipe = 'Build 30° Helper → Bisect 0° & 30° = 15°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'First jump marks 60° at C.');
+          const M = addBisect(B, 'B (0°)', C, 'C (60°)', 'E', 30, false, 'M (30°)');
+          addBisect(B, 'B (0°)', M, 'M (30°)', 'P', 15, true);
+        }
+        else if (deg === 165) {
+          recipe = 'Build 150° Helper → Bisect 150° & 180° = 165°';
+          addJump(B, 'B (0°)', C, 'C (60°)', 60, 'First jump marks 60° at C.');
+          addJump(C, 'C (60°)', D, 'D (120°)', 120, 'Second jump marks 120° at D.');
+          const M = addBisect(D, 'D (120°)', F, 'F (180°)', 'E', 150, false, 'M (150°)');
+          addBisect(M, 'M (150°)', F, 'F (180°)', 'P', 165, true);
+        }
+
+        return { steps, recipe };
+      }
+
+      // =========================================================================
+      // 4. DRAWING ENGINE (Grid, Protractor, Virtual Compass, Straightedge)
+      // =========================================================================
+      function resizeCanvas() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        view.w = rect.width;
+        view.h = rect.height;
+        view.cx = rect.width * 0.5;
+        view.cy = rect.height * 0.72;
+        view.scale = Math.min(rect.width * 0.23, rect.height * 0.36, 175);
+      }
+
+      function drawDraftingGrid() {
+        ctx.fillStyle = '#0d0f12';
+        ctx.fillRect(0, 0, view.w, view.h);
+
+        const minor = view.scale * 0.25;
+        const major = view.scale;
+
+        // Minor grid
+        ctx.strokeStyle = 'rgba(200, 208, 220, 0.035)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = view.cx % minor; x < view.w; x += minor) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, view.h);
+        }
+        for (let y = view.cy % minor; y < view.h; y += minor) {
+          ctx.moveTo(0, y); ctx.lineTo(view.w, y);
+        }
+        ctx.stroke();
+
+        // Major grid
+        ctx.strokeStyle = 'rgba(200, 208, 220, 0.075)';
+        ctx.beginPath();
+        for (let x = view.cx % major; x < view.w; x += major) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, view.h);
+        }
+        for (let y = view.cy % major; y < view.h; y += major) {
+          ctx.moveTo(0, y); ctx.lineTo(view.w, y);
+        }
+        ctx.stroke();
+      }
+
+      function drawProtractorOverlay() {
+        if (!state.showProtractor) return;
+        const pR = view.scale * 1.48;
+        const innerR = view.scale * 0.92;
+        ctx.save();
+        ctx.translate(view.cx, view.cy);
+
+        // Translucent acrylic body
+        ctx.beginPath();
+        ctx.arc(0, 0, pR, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(180, 205, 235, 0.06)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(200, 215, 235, 0.28)';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        // Inner cutout arc
+        ctx.beginPath();
+        ctx.arc(0, 0, innerR, Math.PI, 0, false);
+        ctx.strokeStyle = 'rgba(200, 215, 235, 0.14)';
+        ctx.stroke();
+
+        // Ticks 0..180
+        for (let d = 0; d <= 180; d++) {
+          const rad = -d * DEG; // canvas y is down
+          const isTen = d % 10 === 0;
+          const isFive = d % 5 === 0;
+          const len = isTen ? 14 : (isFive ? 9 : 4.5);
+
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(rad) * pR, Math.sin(rad) * pR);
+          ctx.lineTo(Math.cos(rad) * (pR - len), Math.sin(rad) * (pR - len));
+          ctx.strokeStyle = isTen ? 'rgba(229, 181, 103, 0.7)' : 'rgba(200, 215, 235, 0.32)';
+          ctx.lineWidth = isTen ? 1.2 : 0.8;
+          ctx.stroke();
+
+          if (isTen && d > 0 && d < 180) {
+            // Outer scale (CCW from right = d, or CW from left = 180-d)
+            const rOuterText = pR - 24;
+            const rInnerText = pR - 38;
+            ctx.font = '500 9.5px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Inner scale (0 on right)
+            ctx.fillStyle = state.orientation === 'right' ? 'rgba(243, 206, 138, 0.9)' : 'rgba(160, 175, 195, 0.5)';
+            ctx.fillText(String(d), Math.cos(rad) * rInnerText, Math.sin(rad) * rInnerText);
+
+            // Outer scale (0 on left)
+            ctx.fillStyle = state.orientation === 'left' ? 'rgba(243, 206, 138, 0.9)' : 'rgba(160, 175, 195, 0.5)';
+            ctx.fillText(String(180 - d), Math.cos(rad) * rOuterText, Math.sin(rad) * rOuterText);
+          }
+        }
+
+        // Crosshair at O
+        ctx.strokeStyle = 'rgba(229, 181, 103, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
+        ctx.moveTo(0, -10); ctx.lineTo(0, 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw Virtual Precision Compass anchored at (cx, cy) with pencil at (px, py)
+      function drawVirtualCompass(anchorLogical, tipLogical) {
+        const A = toCanvas(anchorLogical.x, anchorLogical.y);
+        const T = toCanvas(tipLogical.x, tipLogical.y);
+
+        const dx = T.x - A.x;
+        const dy = T.y - A.y;
+        const span = Math.hypot(dx, dy);
+        const legLen = Math.max(span * 0.68, 125);
+        const midX = (A.x + T.x) / 2;
+        const midY = (A.y + T.y) / 2;
+
+        // Compute pivot height above midpoint
+        const halfSpan = Math.min(span / 2, legLen - 8);
+        const h = Math.sqrt(Math.max(200, legLen * legLen - halfSpan * halfSpan));
+
+        // Normal vector pointing generally upward
+        let nx = -dy / (span || 1);
+        let ny = dx / (span || 1);
+        if (ny > 0) { nx = -nx; ny = -ny; }
+
+        const hinge = { x: midX + nx * h, y: midY + ny * h };
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 6;
+
+        // Left Leg (Needle leg)
+        const grad1 = ctx.createLinearGradient(hinge.x, hinge.y, A.x, A.y);
+        grad1.addColorStop(0, '#cfd6e2');
+        grad1.addColorStop(0.75, '#7e8899');
+        grad1.addColorStop(1, '#e2e8f0');
+        ctx.strokeStyle = grad1;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hinge.x, hinge.y);
+        ctx.lineTo(A.x, A.y);
+        ctx.stroke();
+
+        // Sharp steel needle tip
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(A.x + (hinge.x - A.x) * 0.12, A.y + (hinge.y - A.y) * 0.12);
+        ctx.lineTo(A.x, A.y);
+        ctx.stroke();
+
+        // Right Leg (Pencil leg)
+        const grad2 = ctx.createLinearGradient(hinge.x, hinge.y, T.x, T.y);
+        grad2.addColorStop(0, '#cfd6e2');
+        grad2.addColorStop(0.75, '#7e8899');
+        grad2.addColorStop(1, '#e5b567');
+        ctx.strokeStyle = grad2;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(hinge.x, hinge.y);
+        ctx.lineTo(T.x, T.y);
+        ctx.stroke();
+
+        // Graphite pencil tip highlight
+        ctx.fillStyle = '#e5b567';
+        ctx.beginPath();
+        ctx.arc(T.x, T.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Top Handle & Pivot Hinge
+        ctx.strokeStyle = '#9aa4b4';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(hinge.x, hinge.y);
+        ctx.lineTo(hinge.x + nx * 20, hinge.y + ny * 20);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1c2028';
+        ctx.strokeStyle = '#e5b567';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(hinge.x, hinge.y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Anchor ring at metal needle
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(229, 181, 103, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(A.x, A.y, 6, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // Draw translucent Straightedge aligned with a ray
+      function drawVirtualStraightedge(fromLogical, toLogical, alpha = 1) {
+        const P1 = toCanvas(fromLogical.x, fromLogical.y);
+        const P2 = toCanvas(toLogical.x, toLogical.y);
+        const ang = Math.atan2(P2.y - P1.y, P2.x - P1.x);
+        const len = Math.hypot(P2.x - P1.x, P2.y - P1.y) + 40;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(P1.x, P1.y);
+        ctx.rotate(ang);
+
+        // Translucent metallic ruler below the drawn edge
+        ctx.fillStyle = 'rgba(200, 212, 228, 0.10)';
+        ctx.strokeStyle = 'rgba(200, 212, 228, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(-20, 2, len, 26, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle ruler tick marks
+        ctx.strokeStyle = 'rgba(200, 212, 228, 0.32)';
+        for (let x = -10; x < len - 24; x += 12) {
+          const h = (x % 60 === 0) ? 9 : 5;
+          ctx.beginPath();
+          ctx.moveTo(x, 2);
+          ctx.lineTo(x, 2 + h);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPointNode(ptLogical, label, isHighlight = false, isHovered = false) {
+        const p = toCanvas(ptLogical.x, ptLogical.y);
+        ctx.save();
+
+        if (isHovered) {
+          ctx.strokeStyle = 'rgba(229, 181, 103, 0.85)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isHighlight ? '#e5b567' : '#eef2f6';
+        ctx.strokeStyle = '#0d0f12';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, isHighlight ? 4.5 : 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        if (label) {
+          ctx.font = '600 11.5px "Inter", sans-serif';
+          const ox = p.x >= view.cx ? 9 : -9;
+          const oy = p.y <= view.cy ? -10 : 16;
+          ctx.textAlign = p.x >= view.cx ? 'left' : 'right';
+          ctx.textBaseline = 'middle';
+
+          // Subtle dark backing for legibility
+          ctx.fillStyle = 'rgba(13, 15, 18, 0.78)';
+          const tw = ctx.measureText(label).width;
+          const bx = p.x >= view.cx ? p.x + ox - 3 : p.x + ox - tw - 3;
+          ctx.beginPath();
+          ctx.roundRect(bx, p.y + oy - 8, tw + 6, 16, 4);
+          ctx.fill();
+
+          ctx.fillStyle = isHighlight ? '#f3ce8a' : '#d5dce6';
+          ctx.fillText(label, p.x + ox, p.y + oy);
+        }
+        ctx.restore();
+      }
+
+      function drawAngleSector(deg, orient) {
+        const r = view.scale * 0.42;
+        const start = -degToMathRad(0, orient);
+        const end = -degToMathRad(deg, orient);
+        const ccwCanvas = orient === 'right'; // in canvas y-down, CCW math is anticlockwise (true)
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(view.cx, view.cy);
+        ctx.arc(view.cx, view.cy, r, start, end, ccwCanvas);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(229, 181, 103, 0.14)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(view.cx, view.cy, r, start, end, ccwCanvas);
+        ctx.strokeStyle = 'rgba(229, 181, 103, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Degree label inside sector
+        const midRad = -degToMathRad(deg / 2, orient);
+        const lr = r + 18;
+        ctx.font = '600 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#f3ce8a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${deg}°`, view.cx + Math.cos(midRad) * lr, view.cy + Math.sin(midRad) * lr);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 5. RENDER LOOP (GUIDED & PRACTICE)
+      // =========================================================================
+      function renderGuided() {
+        const steps = state.steps;
+        const curIdx = state.currentStepIdx;
+        const prog = state.stepProgress;
+
+        // Draw completed & active steps
+        for (let i = 0; i <= curIdx && i < steps.length; i++) {
+          const st = steps[i];
+          const isActive = (i === curIdx);
+          const t = isActive ? prog : 1;
+
+          if (st.type === 'ray') {
+            const P1 = toCanvas(st.from.x, st.from.y);
+            const P2Full = toCanvas(st.to.x, st.to.y);
+            const curX = P1.x + (P2Full.x - P1.x) * t;
+            const curY = P1.y + (P2Full.y - P1.y) * t;
+
+            // Optional left extension for 180°
+            if (st.extendBack) {
+              const PB = toCanvas(st.extendBack.x, st.extendBack.y);
+              ctx.save();
+              ctx.strokeStyle = 'rgba(141, 150, 165, 0.45)';
+              ctx.lineWidth = 1.4;
+              ctx.setLineDash([6, 5]);
+              ctx.beginPath();
+              ctx.moveTo(P1.x, P1.y);
+              ctx.lineTo(P1.x + (PB.x - P1.x) * t, P1.y + (PB.y - P1.y) * t);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            if (isActive && t > 0.02 && t < 0.98) {
+              drawVirtualStraightedge(st.from, st.to, 0.9);
+            }
+
+            ctx.save();
+            if (st.style === 'helper') {
+              ctx.strokeStyle = 'rgba(141, 150, 165, 0.65)';
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([6, 5]);
+            } else if (st.style === 'final') {
+              ctx.strokeStyle = '#f8fafc';
+              ctx.lineWidth = 2.6;
+              ctx.shadowColor = 'rgba(229, 181, 103, 0.35)';
+              ctx.shadowBlur = 8;
+            } else {
+              ctx.strokeStyle = '#e2e8f0';
+              ctx.lineWidth = 2.2;
+            }
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(P1.x, P1.y);
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+            ctx.restore();
+
+            if (st.finalDeg && t > 0.85) {
+              drawAngleSector(st.finalDeg, state.orientation);
+            }
+          }
+          else if (st.type === 'arc') {
+            const C = toCanvas(st.cx, st.cy);
+            const rPx = st.r * view.scale;
+            const curEndRad = st.startRad + (st.endRad - st.startRad) * t;
+
+            ctx.save();
+            ctx.strokeStyle = isActive ? '#e5b567' : 'rgba(110, 168, 216, 0.65)';
+            ctx.lineWidth = isActive ? 2.2 : 1.5;
+            ctx.beginPath();
+            // Canvas arc angles are negated because canvas +y is down
+            const anticlockwise = (st.endRad > st.startRad);
+            ctx.arc(C.x, C.y, rPx, -st.startRad, -curEndRad, anticlockwise);
+            ctx.stroke();
+            ctx.restore();
+
+            if (isActive && t > 0.01 && t < 0.99) {
+              const tip = ptOnCircle(st.cx, st.cy, st.r, curEndRad);
+              drawVirtualCompass({ x: st.cx, y: st.cy }, tip);
+            }
+          }
+
+          // Draw step points once mostly complete
+          if (t >= 0.92 && st.points) {
+            for (const pObj of st.points) {
+              drawPointNode(pObj.pt, pObj.label, !!pObj.highlight);
+            }
+          }
+        }
+      }
+
+      function renderPractice() {
+        // Always draw base ray OA (and light 180° extension for obtuse angles)
+        const O = { x: 0, y: 0 };
+        const baseEnd = ptOnCircle(0, 0, 1.95, degToMathRad(0));
+        const P1 = toCanvas(O.x, O.y);
+        const P2 = toCanvas(baseEnd.x, baseEnd.y);
+
+        // Light backward extension
+        const backEnd = ptOnCircle(0, 0, 1.6, degToMathRad(180));
+        const PB = toCanvas(backEnd.x, backEnd.y);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(141, 150, 165, 0.35)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(P1.x, P1.y);
+        ctx.lineTo(PB.x, PB.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Solid base ray OA
+        ctx.save();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(P1.x, P1.y);
+        ctx.lineTo(P2.x, P2.y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw committed practice arcs
+        for (const arc of state.practiceArcs) {
+          const C = toCanvas(arc.cx, arc.cy);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(110, 168, 216, 0.72)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(C.x, C.y, arc.r * view.scale, -arc.startRad, -arc.endRad, arc.ccw);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw committed practice rays
+        for (const ray of state.practiceRays) {
+          const R1 = toCanvas(ray.x1, ray.y1);
+          const R2 = toCanvas(ray.x2, ray.y2);
+          ctx.save();
+          if (ray.solid) {
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 2.4;
+          } else {
+            ctx.strokeStyle = 'rgba(141, 150, 165, 0.65)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 5]);
+          }
+          ctx.beginPath();
+          ctx.moveTo(R1.x, R1.y);
+          ctx.lineTo(R2.x, R2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // If verified, show golden angle sector
+        if (state.verifiedAngle !== null) {
+          drawAngleSector(state.verifiedAngle, state.orientation);
+        }
+
+        // Active Compass Preview / Dragging
+        if (state.practiceTool === 'compass' && state.compassAnchor) {
+          const anchor = state.compassAnchor;
+          const A = toCanvas(anchor.x, anchor.y);
+
+          if (state.isDraggingArc) {
+            // Active sweeping arc
+            ctx.save();
+            ctx.strokeStyle = '#e5b567';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(A.x, A.y, state.dragRadius * view.scale, -state.dragStartRad, -state.dragCurrentRad, state.dragSweepCCW);
+            ctx.stroke();
+            ctx.restore();
+
+            const tip = ptOnCircle(anchor.x, anchor.y, state.dragRadius, state.dragCurrentRad);
+            drawVirtualCompass(anchor, tip);
+          } else {
+            // Preview radius circle & compass following pointer
+            const r = state.compassLockedR !== null
+              ? state.compassLockedR
+              : Math.max(0.25, dist(anchor, state.pointerLogical));
+            const ang = Math.atan2(state.pointerLogical.y - anchor.y, state.pointerLogical.x - anchor.x);
+            const tip = ptOnCircle(anchor.x, anchor.y, r, ang);
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(229, 181, 103, 0.25)';
+            ctx.lineWidth = 1.1;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.arc(A.x, A.y, r * view.scale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            drawVirtualCompass(anchor, tip);
+          }
+        }
+
+        // Active Ray Tool Preview
+        if ((state.practiceTool === 'ray-solid' || state.practiceTool === 'ray-dashed') && state.rayStartNode) {
+          const target = state.hoveredNode || state.pointerLogical;
+          const R1 = toCanvas(state.rayStartNode.x, state.rayStartNode.y);
+          const ang = Math.atan2(target.y - state.rayStartNode.y, target.x - state.rayStartNode.x);
+          const ext = ptOnCircle(state.rayStartNode.x, state.rayStartNode.y, 1.9, ang);
+          const R2 = toCanvas(ext.x, ext.y);
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(229, 181, 103, 0.75)';
+          ctx.lineWidth = state.practiceTool === 'ray-solid' ? 2 : 1.4;
+          if (state.practiceTool === 'ray-dashed') ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(R1.x, R1.y);
+          ctx.lineTo(R2.x, R2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Hint pulsing ring
+        if (state.hintNode) {
+          const elapsed = (performance.now() - state.hintNode.pulseStart) / 1000;
+          const pulseR = 10 + Math.sin(elapsed * 5) * 5;
+          const HP = toCanvas(state.hintNode.x, state.hintNode.y);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(229, 181, 103, 0.9)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(HP.x, HP.y, pulseR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw all snappable nodes
+        for (const node of state.practiceNodes) {
+          const isHov = state.hoveredNode && dist(state.hoveredNode, node) < 1e-4;
+          const isAnchor = state.compassAnchor && dist(state.compassAnchor, node) < 1e-4;
+          drawPointNode(node, node.label, isAnchor || node.kind === 'vertex', isHov);
+        }
+      }
+
+      function animate(timestamp) {
+        if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+        const dt = Math.min((timestamp - state.lastFrameTime) / 1000, 0.1);
+        state.lastFrameTime = timestamp;
+
+        // Advance guided animation
+        if (state.mode === 'guided' && state.stepProgress < 1) {
+          const duration = 0.85 / state.speed;
+          state.stepProgress = Math.min(1, state.stepProgress + dt / duration);
+          if (state.stepProgress >= 1 && state.isPlaying) {
+            if (state.currentStepIdx < state.steps.length - 1) {
+              setTimeout(() => {
+                if (state.isPlaying && state.mode === 'guided' && state.stepProgress >= 1) {
+                  goToStep(state.currentStepIdx + 1, true);
+                }
+              }, 550 / state.speed);
+            } else {
+              state.isPlaying = false;
+              updatePlayPauseUI();
+            }
+          }
+        }
+
+        drawDraftingGrid();
+        drawProtractorOverlay();
+
+        if (state.mode === 'guided') {
+          renderGuided();
+        } else {
+          renderPractice();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // 6. PRACTICE MODE: INTERSECTION ENGINE, VALIDATOR & HINTS
+      // =========================================================================
+      function rebuildPracticeNodes() {
+        const nodes = [
+          { x: 0, y: 0, label: 'O (Vertex)', kind: 'vertex' }
+        ];
+
+        const addUnique = (pt, label = '') => {
+          for (const n of nodes) {
+            if (dist(n, pt) < 0.045) return;
+          }
+          nodes.push({ x: pt.x, y: pt.y, label, kind: 'intersection' });
+        };
+
+        // Virtual base line (both forward & backward)
+        const baseForward = { x1: 0, y1: 0, x2: Math.cos(degToMathRad(0)) * 3, y2: Math.sin(degToMathRad(0)) * 3 };
+        const baseBack = { x1: 0, y1: 0, x2: Math.cos(degToMathRad(180)) * 3, y2: Math.sin(degToMathRad(180)) * 3 };
+        const allRays = [baseForward, baseBack, ...state.practiceRays];
+
+        // 1. Arc-Ray intersections
+        for (const arc of state.practiceArcs) {
+          for (const ray of allRays) {
+            const pts = intersectRayCircle(ray, arc);
+            for (const pt of pts) {
+              const ang = Math.atan2(pt.y - arc.cy, pt.x - arc.cx);
+              if (isAngleOnArc(ang, arc)) {
+                // Auto-label 0° and 180° on main semicircle
+                let lbl = '';
+                if (Math.hypot(arc.cx, arc.cy) < 0.05) {
+                  const degVal = mathRadToTargetDeg(Math.atan2(pt.y, pt.x));
+                  if (degVal < 2 || degVal > 358) lbl = 'B (0°)';
+                  else if (Math.abs(degVal - 180) < 2) lbl = 'F (180°)';
+                  else if (Math.abs(degVal - 90) < 2) lbl = 'Q (90°)';
+                }
+                addUnique(pt, lbl);
+              }
+            }
+          }
+        }
+
+        // 2. Arc-Arc intersections
+        for (let i = 0; i < state.practiceArcs.length; i++) {
+          for (let j = i + 1; j < state.practiceArcs.length; j++) {
+            const a1 = state.practiceArcs[i];
+            const a2 = state.practiceArcs[j];
+            const pts = intersectCircles({ x: a1.cx, y: a1.cy }, a1.r, { x: a2.cx, y: a2.cy }, a2.r);
+            for (const pt of pts) {
+              const ang1 = Math.atan2(pt.y - a1.cy, pt.x - a1.cx);
+              const ang2 = Math.atan2(pt.y - a2.cy, pt.x - a2.cx);
+              if (isAngleOnArc(ang1, a1) && isAngleOnArc(ang2, a2)) {
+                let lbl = '';
+                // Helpful auto-labels for 60° and 120° on semicircle
+                if (Math.hypot(a1.cx, a1.cy) < 0.05 || Math.hypot(a2.cx, a2.cy) < 0.05) {
+                  const degVal = mathRadToTargetDeg(Math.atan2(pt.y, pt.x));
+                  if (Math.abs(degVal - 60) < 2.5) lbl = 'C (60°)';
+                  else if (Math.abs(degVal - 120) < 2.5) lbl = 'D (120°)';
+                }
+                addUnique(pt, lbl);
+              }
+            }
+          }
+        }
+
+        state.practiceNodes = nodes;
+      }
+
+      function findNearestSnapNode(logicalPt) {
+        let best = null;
+        let bestD = 0.14; // generous magnetic snap radius
+        for (const n of state.practiceNodes) {
+          const d = dist(logicalPt, n);
+          if (d < bestD) {
+            bestD = d;
+            best = n;
+          }
+        }
+        return best;
+      }
+
+      function updatePracticeRaysLog() {
+        const log = document.getElementById('practiceRaysLog');
+        if (state.practiceRays.length === 0) {
+          log.innerHTML = `<div class="p-2.5 rounded-lg bg-[#101318] border border-white/5 text-slate-500 italic">No rays drawn yet. Draw arcs and connect O to an intersection to measure!</div>`;
+          return;
+        }
+        log.innerHTML = state.practiceRays.map((r, idx) => {
+          const isMatch = r.solid && Math.abs(r.angleDeg - state.targetAngle) <= 1.2;
+          return `
+            <div class="p-2.5 rounded-lg bg-[#101318] border ${isMatch ? 'border-[#52c496]/50' : 'border-white/10'} flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${r.solid ? 'bg-slate-200' : 'bg-slate-500'}"></span>
+                <span class="text-slate-200 font-medium">${r.solid ? 'Final Ray' : 'Helper Ray'} #${idx + 1}</span>
+              </div>
+              <span class="font-mono-num font-semibold ${isMatch ? 'text-[#52c496]' : 'text-[#e5b567]'}">${r.angleDeg.toFixed(1)}°</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function verifyPracticeRay(ray) {
+        if (!ray.solid) return;
+        const diff = Math.abs(ray.angleDeg - state.targetAngle);
+        const banner = document.getElementById('verifyBanner');
+        const txt = document.getElementById('verifyText');
+        if (diff <= 1.2 && state.practiceArcs.length >= 2) {
+          state.verifiedAngle = state.targetAngle;
+          txt.textContent = `Construction Verified! ${ray.angleDeg.toFixed(1)}° — Accurate!`;
+          banner.classList.remove('hidden');
+        }
+      }
+
+      function showPracticeHint() {
+        const toast = document.getElementById('hintToast');
+        const txt = document.getElementById('hintText');
+        const O = { x: 0, y: 0 };
+
+        // Check if main semicircle exists
+        const mainArc = state.practiceArcs.find(a => Math.hypot(a.cx, a.cy) < 0.05);
+        if (!mainArc) {
+          state.hintNode = { x: 0, y: 0, pulseStart: performance.now() };
+          txt.textContent = 'Step 1: Anchor compass at O (Vertex) and sweep a semicircle cutting the base ray to create B (0°).';
+        } else {
+          const R = mainArc.r;
+          const hasC = state.practiceNodes.find(n => n.label.startsWith('C'));
+          const hasD = state.practiceNodes.find(n => n.label.startsWith('D'));
+          const hasB = state.practiceNodes.find(n => n.label.startsWith('B'));
+
+          if (!hasC && hasB) {
+            state.hintNode = { x: hasB.x, y: hasB.y, pulseStart: performance.now() };
+            txt.textContent = 'Click "Match R" (or lock radius), anchor at B (0°), and cut the semicircle to mark C (60°).';
+          } else if (state.targetAngle > 60 && !hasD && hasC) {
+            state.hintNode = { x: hasC.x, y: hasC.y, pulseStart: performance.now() };
+            txt.textContent = 'Keep the same radius R, anchor at C (60°), and cut the semicircle to mark D (120°).';
+          } else {
+            state.hintNode = { x: 0, y: 0, pulseStart: performance.now() };
+            txt.textContent = `Recipe for ${state.targetAngle}°: ${state.recipeText}. Bisect the two anchor marks on the semicircle, then draw a Final Ray from O!`;
+          }
+        }
+        toast.classList.remove('hidden');
+        clearTimeout(showPracticeHint._t);
+        showPracticeHint._t = setTimeout(() => {
+          toast.classList.add('hidden');
+          state.hintNode = null;
+        }, 5500);
+      }
+
+      // =========================================================================
+      // 7. POINTER EVENTS FOR PRACTICE MODE
+      // =========================================================================
+      function getPointerLogical(e) {
+        const rect = canvas.getBoundingClientRect();
+        return toLogical(e.clientX - rect.left, e.clientY - rect.top);
+      }
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (state.mode !== 'practice') return;
+        const pt = getPointerLogical(e);
+        state.pointerLogical = pt;
+        state.hoveredNode = findNearestSnapNode(pt);
+
+        if (state.isDraggingArc && state.compassAnchor) {
+          const ang = Math.atan2(pt.y - state.compassAnchor.y, pt.x - state.compassAnchor.x);
+          state.dragCurrentRad = ang;
+          // Determine sweep direction smoothly from initial delta
+          let diff = ang - state.dragStartRad;
+          while (diff > Math.PI) diff -= 2 * Math.PI;
+          while (diff < -Math.PI) diff += 2 * Math.PI;
+          state.dragSweepCCW = diff >= 0;
+          document.getElementById('hudReadout').textContent =
+            `Sweeping r = ${(state.dragRadius * 3).toFixed(1)} cm`;
+        } else if (state.practiceTool === 'compass' && state.compassAnchor) {
+          const r = state.compassLockedR !== null ? state.compassLockedR : dist(state.compassAnchor, pt);
+          document.getElementById('hudReadout').textContent =
+            `Anchor: ${state.compassAnchor.label || 'Node'} | r = ${(r * 3).toFixed(1)} cm`;
+        } else if (state.hoveredNode) {
+          document.getElementById('hudReadout').textContent = `Snap: ${state.hoveredNode.label || 'Intersection'}`;
+        }
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'practice') return;
+        canvas.setPointerCapture(e.pointerId);
+        const pt = getPointerLogical(e);
+        const snap = findNearestSnapNode(pt);
+
+        if (state.practiceTool === 'compass') {
+          if (!state.compassAnchor) {
+            if (snap) {
+              state.compassAnchor = snap;
+              document.getElementById('practiceStatusMsg').innerHTML =
+                `<strong>Compass Step 2:</strong> Anchored at <strong>${snap.label || 'Intersection'}</strong>. Click &amp; drag anywhere to sweep an arc! (Click another node or press Esc to re-anchor.)`;
+            }
+          } else {
+            // If user clicks directly on a DIFFERENT snapped node while not locked, re-anchor!
+            if (snap && dist(snap, state.compassAnchor) > 0.05 && dist(pt, snap) < 0.07) {
+              state.compassAnchor = snap;
+              document.getElementById('practiceStatusMsg').innerHTML =
+                `<strong>Re-anchored</strong> at <strong>${snap.label || 'Intersection'}</strong>. Click &amp; drag to sweep an arc.`;
+              return;
+            }
+            // Start sweeping arc
+            const r = state.compassLockedR !== null
+              ? state.compassLockedR
+              : Math.max(0.25, dist(state.compassAnchor, pt));
+            state.dragRadius = r;
+            state.lastDrawnR = r;
+            state.dragStartRad = Math.atan2(pt.y - state.compassAnchor.y, pt.x - state.compassAnchor.x);
+            state.dragCurrentRad = state.dragStartRad;
+            state.isDraggingArc = true;
+          }
+        }
+        else if (state.practiceTool === 'ray-solid' || state.practiceTool === 'ray-dashed') {
+          if (!state.rayStartNode) {
+            state.rayStartNode = snap || { x: 0, y: 0, label: 'O' };
+            document.getElementById('practiceStatusMsg').innerHTML =
+              `<strong>Straightedge:</strong> Starting at <strong>${state.rayStartNode.label || 'Point'}</strong>. Now click an intersection point to draw the ray.`;
+          } else {
+            const endPt = snap || pt;
+            if (dist(state.rayStartNode, endPt) < 0.06) return;
+            const ang = Math.atan2(endPt.y - state.rayStartNode.y, endPt.x - state.rayStartNode.x);
+            const ext = ptOnCircle(state.rayStartNode.x, state.rayStartNode.y, 1.9, ang);
+            const angleDeg = mathRadToTargetDeg(ang);
+            const newRay = {
+              x1: state.rayStartNode.x, y1: state.rayStartNode.y,
+              x2: ext.x, y2: ext.y,
+              solid: state.practiceTool === 'ray-solid',
+              angleDeg
+            };
+            state.practiceRays.push(newRay);
+            state.practiceHistory.push({ type: 'ray' });
+            state.rayStartNode = null;
+            rebuildPracticeNodes();
+            updatePracticeRaysLog();
+            verifyPracticeRay(newRay);
+            document.getElementById('practiceStatusMsg').innerHTML =
+              `Drew ${newRay.solid ? 'Final' : 'Helper'} Ray at <strong>${angleDeg.toFixed(1)}°</strong>.`;
+          }
+        }
+      });
+
+      canvas.addEventListener('pointerup', () => {
+        if (state.mode !== 'practice' || !state.isDraggingArc) return;
+        state.isDraggingArc = false;
+        const sweep = Math.abs(state.dragCurrentRad - state.dragStartRad);
+        if (sweep > 0.08 && state.compassAnchor) {
+          state.practiceArcs.push({
+            cx: state.compassAnchor.x,
+            cy: state.compassAnchor.y,
+            r: state.dragRadius,
+            startRad: state.dragStartRad,
+            endRad: state.dragCurrentRad,
+            ccw: state.dragSweepCCW
+          });
+          state.practiceHistory.push({ type: 'arc' });
+          rebuildPracticeNodes();
+          // Reset anchor after finishing an arc so user can immediately pick next center
+          state.compassAnchor = null;
+          document.getElementById('practiceStatusMsg').innerHTML =
+            `Arc drawn! Click your next snap point to anchor the compass, or switch to <strong>Final Ray</strong>.`;
+        }
+      });
+
+      // =========================================================================
+      // 8. UI CONTROLLERS & SYNCHRONIZATION
+      // =========================================================================
+      function initAnglePicker() {
+        const container = document.getElementById('anglePickerContainer');
+        container.innerHTML = '';
+        ANGLES.forEach(item => {
+          const btn = document.createElement('button');
+          btn.className = `angle-pill px-3 py-1 rounded-lg text-xs font-mono-num font-medium shrink-0 ${item.deg === state.targetAngle ? 'active' : ''}`;
+          btn.textContent = `${item.deg}°`;
+          btn.dataset.deg = item.deg;
+          btn.addEventListener('click', () => selectAngle(item.deg));
+          container.appendChild(btn);
+        });
+      }
+
+      function selectAngle(deg) {
+        state.targetAngle = deg;
+        document.querySelectorAll('.angle-pill').forEach(b => {
+          b.classList.toggle('active', Number(b.dataset.deg) === deg);
+        });
+        loadAngleSteps();
+        resetPracticeCanvas();
+      }
+
+      function loadAngleSteps() {
+        const built = buildConstructionSteps(state.targetAngle, state.orientation);
+        state.steps = built.steps;
+        state.recipeText = built.recipe;
+        state.currentStepIdx = 0;
+        state.stepProgress = 0;
+        state.isPlaying = false;
+
+        document.getElementById('hudBadge').textContent = `${state.targetAngle}°`;
+        document.getElementById('hudRecipe').textContent = state.recipeText;
+        document.getElementById('practiceTargetBadge').textContent = `Target: ${state.targetAngle}°`;
+        updatePlayPauseUI();
+        renderTimeline();
+        updateStepPanel();
+      }
+
+      function goToStep(idx, animateStep = true) {
+        if (idx < 0 || idx >= state.steps.length) return;
+        state.currentStepIdx = idx;
+        state.stepProgress = animateStep ? 0 : 1;
+        renderTimeline();
+        updateStepPanel();
+      }
+
+      function updateStepPanel() {
+        const st = state.steps[state.currentStepIdx];
+        if (!st) return;
+        document.getElementById('stepCounterBadge').textContent = `Step ${state.currentStepIdx + 1} of ${state.steps.length}`;
+        document.getElementById('stepToolTag').textContent = st.tool;
+        document.getElementById('stepTitle').textContent = st.title;
+        document.getElementById('stepInstruction').textContent = st.instruction;
+        document.getElementById('stepWhy').textContent = st.why;
+        document.getElementById('hudReadout').textContent = `Step ${state.currentStepIdx + 1}/${state.steps.length}`;
+
+        document.getElementById('btnPrev').disabled = state.currentStepIdx === 0;
+        document.getElementById('btnNext').disabled = state.currentStepIdx === state.steps.length - 1;
+      }
+
+      function renderTimeline() {
+        const tl = document.getElementById('stepTimeline');
+        tl.innerHTML = state.steps.map((st, idx) => {
+          const isCur = idx === state.currentStepIdx;
+          const isDone = idx < state.currentStepIdx;
+          return `
+            <button data-step="${idx}" class="timeline-item w-full text-left px-3 py-2 rounded-xl border transition-all flex items-center gap-2.5 ${
+              isCur
+                ? 'bg-[#e5b567]/12 border-[#e5b567]/50 text-white'
+                : isDone
+                  ? 'bg-[#12161d] border-white/5 text-slate-300 hover:border-white/15'
+                  : 'bg-[#0e1116] border-transparent text-slate-500 hover:text-slate-300'
+            }">
+              <span class="w-5 h-5 rounded-full text-[10px] font-mono-num font-bold flex items-center justify-center shrink-0 ${
+                isCur ? 'bg-[#e5b567] text-[#111318]' : isDone ? 'bg-[#6ea8d8]/20 text-[#6ea8d8]' : 'bg-white/5 text-slate-500'
+              }">${isDone ? '✓' : idx + 1}</span>
+              <span class="text-xs font-medium truncate">${st.title}</span>
+            </button>
+          `;
+        }).join('');
+
+        tl.querySelectorAll('.timeline-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.isPlaying = false;
+            updatePlayPauseUI();
+            goToStep(Number(btn.dataset.step), true);
+          });
+        });
+      }
+
+      function updatePlayPauseUI() {
+        document.getElementById('playPauseIcon').textContent = state.isPlaying ? '⏸' : '▶';
+        document.getElementById('playPauseLabel').textContent = state.isPlaying ? 'Pause' : 'Play';
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        state.isPlaying = false;
+        updatePlayPauseUI();
+
+        const isGuided = mode === 'guided';
+        document.getElementById('modeGuidedBtn').className = isGuided
+          ? 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-[#212631] text-white shadow-sm border border-white/10'
+          : 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+
+        document.getElementById('modePracticeBtn').className = !isGuided
+          ? 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-[#212631] text-white shadow-sm border border-white/10'
+          : 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+
+        document.getElementById('guidedControlsBar').classList.toggle('hidden', !isGuided);
+        document.getElementById('practiceControlsBar').classList.toggle('hidden', isGuided);
+        document.getElementById('guidedSidebar').classList.toggle('hidden', !isGuided);
+        document.getElementById('practiceSidebar').classList.toggle('hidden', isGuided);
+        document.getElementById('verifyBanner').classList.add('hidden');
+
+        if (!isGuided) {
+          rebuildPracticeNodes();
+        }
+      }
+
+      function setPracticeTool(tool) {
+        state.practiceTool = tool;
+        state.compassAnchor = null;
+        state.rayStartNode = null;
+        document.getElementById('toolCompassBtn').classList.toggle('active', tool === 'compass');
+        document.getElementById('toolRaySolidBtn').classList.toggle('active', tool === 'ray-solid');
+        document.getElementById('toolRayDashedBtn').classList.toggle('active', tool === 'ray-dashed');
+      }
+
+      function resetPracticeCanvas() {
+        state.practiceArcs = [];
+        state.practiceRays = [];
+        state.practiceHistory = [];
+        state.compassAnchor = null;
+        state.compassLockedR = null;
+        state.rayStartNode = null;
+        state.verifiedAngle = null;
+        document.getElementById('verifyBanner').classList.add('hidden');
+        document.getElementById('lockRadiusBtn').textContent = '🔓 Lock Radius (L)';
+        rebuildPracticeNodes();
+        updatePracticeRaysLog();
+      }
+
+      function toggleLockRadius() {
+        if (state.compassLockedR !== null) {
+          state.compassLockedR = null;
+          document.getElementById('lockRadiusBtn').textContent = '🔓 Lock Radius (L)';
+        } else {
+          state.compassLockedR = state.lastDrawnR || 1.0;
+          document.getElementById('lockRadiusBtn').textContent = `🔒 Locked (${(state.compassLockedR * 3).toFixed(1)}cm)`;
+        }
+      }
+
+      // Event Listeners
+      document.getElementById('modeGuidedBtn').addEventListener('click', () => setMode('guided'));
+      document.getElementById('modePracticeBtn').addEventListener('click', () => setMode('practice'));
+
+      document.getElementById('orientationBtn').addEventListener('click', () => {
+        state.orientation = state.orientation === 'right' ? 'left' : 'right';
+        document.getElementById('orientLabel').textContent =
+          state.orientation === 'right' ? 'Open Right (CCW)' : 'Open Left (CW)';
+        loadAngleSteps();
+        resetPracticeCanvas();
+      });
+
+      document.getElementById('protractorBtn').addEventListener('click', (e) => {
+        state.showProtractor = !state.showProtractor;
+        e.currentTarget.classList.toggle('tool-btn', state.showProtractor);
+        e.currentTarget.classList.toggle('active', state.showProtractor);
+      });
+
+      document.getElementById('btnPrev').addEventListener('click', () => {
+        state.isPlaying = false; updatePlayPauseUI();
+        goToStep(state.currentStepIdx - 1, true);
+      });
+
+      document.getElementById('btnNext').addEventListener('click', () => {
+        state.isPlaying = false; updatePlayPauseUI();
+        goToStep(state.currentStepIdx + 1, true);
+      });
+
+      document.getElementById('btnReplay').addEventListener('click', () => {
+        state.stepProgress = 0;
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.isPlaying = false; updatePlayPauseUI();
+        goToStep(0, true);
+      });
+
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        if (state.currentStepIdx === state.steps.length - 1 && state.stepProgress >= 1) {
+          goToStep(0, true);
+        }
+        state.isPlaying = !state.isPlaying;
+        if (state.isPlaying && state.stepProgress >= 1 && state.currentStepIdx < state.steps.length - 1) {
+          goToStep(state.currentStepIdx + 1, true);
+        }
+        updatePlayPauseUI();
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.speed = Number(btn.dataset.speed);
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            b.className = 'speed-btn px-2 py-1 rounded text-slate-400 hover:text-white';
+          });
+          btn.className = 'speed-btn px-2 py-1 rounded bg-[#232833] text-white';
+        });
+      });
+
+      // Practice tool buttons
+      document.getElementById('toolCompassBtn').addEventListener('click', () => setPracticeTool('compass'));
+      document.getElementById('toolRaySolidBtn').addEventListener('click', () => setPracticeTool('ray-solid'));
+      document.getElementById('toolRayDashedBtn').addEventListener('click', () => setPracticeTool('ray-dashed'));
+      document.getElementById('lockRadiusBtn').addEventListener('click', toggleLockRadius);
+      document.getElementById('matchMainRBtn').addEventListener('click', () => {
+        const mainArc = state.practiceArcs.find(a => Math.hypot(a.cx, a.cy) < 0.05);
+        state.compassLockedR = mainArc ? mainArc.r : 1.0;
+        document.getElementById('lockRadiusBtn').textContent = `🔒 Locked (${(state.compassLockedR * 3).toFixed(1)}cm)`;
+      });
+      document.getElementById('btnHint').addEventListener('click', showPracticeHint);
+      document.getElementById('btnClear').addEventListener('click', resetPracticeCanvas);
+      document.getElementById('btnUndo').addEventListener('click', () => {
+        const last = state.practiceHistory.pop();
+        if (!last) return;
+        if (last.type === 'arc') state.practiceArcs.pop();
+        else if (last.type === 'ray') state.practiceRays.pop();
+        state.verifiedAngle = null;
+        document.getElementById('verifyBanner').classList.add('hidden');
+        rebuildPracticeNodes();
+        updatePracticeRaysLog();
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (state.mode === 'practice') {
+          if (e.key === 'l' || e.key === 'L') toggleLockRadius();
+          if (e.key === 'Escape') {
+            state.compassAnchor = null;
+            state.rayStartNode = null;
+          }
+        } else {
+          if (e.key === 'ArrowRight') document.getElementById('btnNext').click();
+          if (e.key === 'ArrowLeft') document.getElementById('btnPrev').click();
+          if (e.key === ' ') { e.preventDefault(); document.getElementById('btnPlayPause').click(); }
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Boot
+      window.onload = () => {
+        resizeCanvas();
+        initAnglePicker();
+        loadAngleSteps();
+        rebuildPracticeNodes();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
